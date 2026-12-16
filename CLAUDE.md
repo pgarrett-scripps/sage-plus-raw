@@ -68,8 +68,8 @@ one.
 
 Plain `cargo test` runs the inline unit tests only. The integration tests are `#[ignore]` and gated
 on `THERMO_PUBLIC_CORPUS`, `THERMO_LARGE_RAW`, `OPENTFRAW_LUMOS_PROFILE_RAW`, the three
-`OPENTFRAW_LOCK_MASS_*` (`HFX`, `PLUS`, `EXPLORIS`) and the two `OPENTFRAW_SOURCE_CID_*` (`RAW`,
-`PLUS_RAW`) variables. Fetch the public ones with `python3 scripts/fetch_public_fixtures.py`, pinned
+`OPENTFRAW_LOCK_MASS_*` (`HFX`, `PLUS`, `EXPLORIS`), the two `OPENTFRAW_SOURCE_CID_*` (`RAW`,
+`PLUS_RAW`) and `OPENTFRAW_ASTRAL_RAW` variables. Fetch the public ones with `python3 scripts/fetch_public_fixtures.py`, pinned
 by SHA-256 in `scripts/public-fixtures.json`; they are test inputs, not ours to rewrite.
 
 ## Upstream fixes

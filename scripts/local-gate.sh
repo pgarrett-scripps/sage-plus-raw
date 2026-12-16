@@ -191,7 +191,7 @@ printf '\nCI jobs fully covered here: rustfmt, clippy, test (ubuntu-latest), MSR
 printf 'CI jobs partly covered:     fuzz smoke (resolves, compiles and seeds; does not fuzz)\n'
 printf 'CI jobs not covered:        test (macos-latest), test (windows-latest)\n'
 printf 'Gated tests needing private data stay #[ignore]d here and in CI: THERMO_LARGE_RAW,\n'
-printf '  OPENTFRAW_LUMOS_PROFILE_RAW, OPENTFRAW_LOCK_MASS_*, OPENTFRAW_SOURCE_CID_* (CORPUS.md).\n'
+printf '  OPENTFRAW_LUMOS_PROFILE_RAW, OPENTFRAW_LOCK_MASS_*, OPENTFRAW_SOURCE_CID_*, OPENTFRAW_ASTRAL_RAW (CORPUS.md).\n'
 printf 'Target directory: %s%s\n' "$CARGO_TARGET_DIR" "$dirty_note"
 
 if [ "$failed" -ne 0 ]; then

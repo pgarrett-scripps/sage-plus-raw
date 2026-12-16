@@ -173,6 +173,17 @@ committed. This file verifies the reported instrument family, negative
 polarity and missing-trailer fallback, but does not reproduce the original
 single-SIM 20 eV acquisition. Do not treat that remaining case as verified.
 
+### Astral analyzer code
+
+The public PRIDE PXD066701 Orbitrap Astral acquisition
+`CW0710_OldFAIMS_200pg__RA9_rep3_ch1_DIA200pg.raw` (331,827,735 bytes,
+SHA-256 `541bed19ebc2a26131a437dd7ceb4f1ec7f343559628f761259836f1b42a80d4`)
+carries analyzer code 7 in byte 40 of all 35,151 MS2 events and 4 (FTMS) in
+its 879 MS1 events. msconvert 3.0.26121 writes `ASTMS` (PSI-MS MS:1003379)
+for exactly the code-7 scans, and the rest of each filter string matches
+except msconvert's FAIMS `cv=-45.00` token, which this crate does not render.
+Run the ignored regression with `OPENTFRAW_ASTRAL_RAW` pointing to it.
+
 ### DIA isolation-window centers (issue #44)
 
 A 2026-09-29 investigation of public PXD035500 Exploris 480 files

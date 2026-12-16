@@ -392,6 +392,24 @@ mod tests {
     }
 
     #[test]
+    fn astral_analyzer_code_renders_astms() {
+        // Byte 40 = 7 on the Orbitrap Astral's MS2 events; msconvert writes
+        // `ASTMS` there. Before the variant existed the filter began `MS`.
+        assert_eq!(Analyzer::from_byte(7), Some(Analyzer::ASTMS));
+        assert_eq!(Analyzer::from_byte(6), None);
+        let mut pre = make_preamble(1, 0, 2, 0);
+        pre.bytes[40] = 7;
+        let ev = ScanEvent {
+            preamble: pre,
+            reactions: vec![],
+            fraction_collectors: vec![],
+            coefficients: vec![],
+        };
+        let s = build_filter(&ev, &make_index(150.0, 2000.0), Some(402.0), None, None);
+        assert!(s.starts_with("ASTMS + c NSI Full ms2 "), "{s}");
+    }
+
+    #[test]
     fn ms2_reactions_chain() {
         let mut pre = make_preamble(1, 0, 2, 0);
         pre.bytes[10] = 1; // dependent

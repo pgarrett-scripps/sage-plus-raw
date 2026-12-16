@@ -10,6 +10,12 @@ pub enum Analyzer {
     TOFMS = 3,
     FTMS = 4,
     Sector = 5,
+    /// The Asymmetric Track Lossless (Astral) analyzer of the Orbitrap Astral,
+    /// rendered `ASTMS` in filter strings (PSI-MS MS:1003379). Code 7 in byte
+    /// 40 of every MS2 event of the public PXD066701 Orbitrap Astral DIA
+    /// acquisitions, whose MS1 events carry FTMS (4); msconvert 3.0.26121
+    /// writes `ASTMS` for exactly those scans.
+    ASTMS = 7,
 }
 
 /// Polarity from ScanEventPreamble byte 4.
@@ -135,6 +141,7 @@ impl Analyzer {
             3 => Some(Self::TOFMS),
             4 => Some(Self::FTMS),
             5 => Some(Self::Sector),
+            7 => Some(Self::ASTMS),
             _ => None,
         }
     }
@@ -147,6 +154,7 @@ impl Analyzer {
             Self::TOFMS => "TOFMS",
             Self::FTMS => "FTMS",
             Self::Sector => "Sector",
+            Self::ASTMS => "ASTMS",
         }
     }
 }
