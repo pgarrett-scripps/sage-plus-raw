@@ -483,9 +483,20 @@ impl Profile {
         &'a self,
         coefficients: &'a [f64],
     ) -> impl Iterator<Item = (f64, f64)> + 'a {
+        // Without calibration coefficients the profile is already on an m/z
+        // axis (ion trap): `first_value` is the scan's low m/z and bin `k`
+        // sits at `first_value + (k + 1) * step`, so the last bin of a
+        // one-chunk scan lands on its high m/z. Evidence: every ITMS profile
+        // scan of ProteoWizard's public 090701-LTQVelos-unittest-01.raw
+        // (steps 0.0833 and 0.02) and IT-HCD-SPS.raw (step 0.125) matches
+        // msconvert's profile m/z array point by point only with the `+ 1`;
+        // without it each point is one step low. Frequency-domain profiles
+        // (with coefficients) start at bin 0, checked against msconvert on
+        // the BSA-FT fixtures.
+        let bin_offset = if coefficients.is_empty() { 1.0 } else { 0.0 };
         self.chunks.iter().flat_map(move |chunk| {
             chunk.signal.iter().enumerate().map(move |(i, &intensity)| {
-                let bin_global = chunk.first_bin as f64 + i as f64;
+                let bin_global = chunk.first_bin as f64 + i as f64 + bin_offset;
                 let freq = self.first_value + bin_global * self.step;
                 // The per-chunk fudge is an additive m/z correction applied
                 // after frequency-to-m/z conversion, not a frequency offset.
@@ -1316,6 +1327,37 @@ mod tests {
         };
         let result = profile.to_mz_intensity(&[]);
         assert_eq!(result.len(), 3);
+    }
+
+    #[test]
+    fn coefficient_free_profile_bins_start_one_step_above_the_low_mz() {
+        // The LTQ Velos zoom scan 3 of 090701-LTQVelos-unittest-01.raw:
+        // 447-457 m/z in 500 bins of 0.02, which msconvert writes as
+        // 447.02, 447.04, ..., 457.00.
+        let profile = Profile {
+            first_value: 447.0,
+            step: 0.02,
+            peak_count: 1,
+            nbins: 500,
+            chunks: vec![ProfileChunk {
+                first_bin: 0,
+                signal: vec![1.0; 500],
+                fudge: None,
+            }],
+        };
+        let mz: Vec<f64> = profile.to_mz_intensity(&[]).iter().map(|p| p.0).collect();
+        assert!((mz[0] - 447.02).abs() < 1e-9, "{}", mz[0]);
+        assert!((mz[499] - 457.0).abs() < 1e-9, "{}", mz[499]);
+        // A later chunk keeps the same offset.
+        let profile = Profile {
+            chunks: vec![ProfileChunk {
+                first_bin: 10,
+                signal: vec![1.0],
+                fudge: None,
+            }],
+            ..profile
+        };
+        assert!((profile.to_mz_intensity(&[])[0].0 - 447.22).abs() < 1e-9);
     }
 
     #[test]

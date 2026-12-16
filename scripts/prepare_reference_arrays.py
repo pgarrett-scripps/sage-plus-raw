@@ -1,7 +1,8 @@
 """Normalize verified independent mzML arrays for dependency-free Rust tests.
 
 Run fetch_public_fixtures.py first. Only SHA-256-pinned references are accepted.
-The binary test format is scan count, then index, MS level, RT in minutes, count,
+The binary test format is spectrum count, then scan index (zero-based, from
+the native id's scan number), MS level, RT in minutes, count,
 and paired f64 m/z and intensity values. Integers and floats are little endian.
 """
 import base64
@@ -15,7 +16,10 @@ import zlib
 root = Path(__file__).resolve().parent.parent
 manifest = json.loads((root / "scripts/public-fixtures.json").read_text())
 ns = {"m": "http://psi.hupo.org/ms/mzml"}
-for name, digest in manifest["files"].items():
+references = dict(manifest["files"])
+for spec in manifest.get("archives", {}).values():
+    references.update({Path(member).name: digest for member, digest in spec["members"].items()})
+for name, digest in references.items():
     if not name.endswith(".mzML"):
         continue
     path = root / "corpus/public" / name
@@ -53,7 +57,12 @@ for name, digest in manifest["files"].items():
         count = int(spectrum.attrib["defaultArrayLength"])
         if len(arrays["mz"]) != count or len(arrays["intensity"]) != count:
             raise ValueError("Reference array length mismatch")
-        output += struct.pack("<IIdI", int(spectrum.attrib["index"]), level, rt, count)
+        # The scan index, from the native id's scan number: msconvert leaves
+        # some scans out of the spectrum list (SIM scans become chromatograms),
+        # so the list position is not the scan index in every file.
+        native = dict(part.split("=", 1) for part in spectrum.attrib["id"].split())
+        index = int(native["scan"]) - 1 if "scan" in native else int(spectrum.attrib["index"])
+        output += struct.pack("<IIdI", index, level, rt, count)
         for mz, intensity in zip(arrays["mz"], arrays["intensity"]):
             output += struct.pack("<dd", mz, intensity)
     path.with_suffix(".arrays").write_bytes(output)

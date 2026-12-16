@@ -168,19 +168,27 @@ fn full_precision_arrays_match_independent_proteowizard_references() {
         reader.read_exact(&mut bytes).unwrap();
         f64::from_le_bytes(bytes)
     }
-    for name in [
-        "BSA-FT-ETD",
-        "BSA-FT-HCD",
-        "FT-HCD-MSX",
-        "IsolationMzOffset-ReportedMassOffset",
+    // Spectra msconvert writes for each file: every scan, except the 14 SIM
+    // scans of the LTQ Velos file, which it writes as chromatograms instead.
+    // The two ion-trap files carry ITMS profile scans, the FT files FTMS ones.
+    // Scans stored as profile only, skipped in the centroid comparison.
+    let mut picked_profile_scans = 0;
+    for (name, written) in [
+        ("BSA-FT-ETD", None),
+        ("BSA-FT-HCD", None),
+        ("FT-HCD-MSX", None),
+        ("IsolationMzOffset-ReportedMassOffset", None),
+        ("IT-HCD-SPS", None),
+        ("090701-LTQVelos-unittest-01", Some(85)),
     ] {
         let path = fixture(&format!("{name}.raw"));
         let raw = RawFileReader::open_path(&path).unwrap();
         for profile in [false, true] {
             let suffix = if profile { "" } else { "-centroid" };
             let mut reference = File::open(fixture(&format!("{name}{suffix}.arrays"))).unwrap();
-            assert_eq!(u32_value(&mut reference), raw.num_scans, "{name}");
-            for _ in 0..raw.num_scans {
+            let spectra = u32_value(&mut reference);
+            assert_eq!(spectra, written.unwrap_or(raw.num_scans), "{name}");
+            for _ in 0..spectra {
                 let idx = u32_value(&mut reference);
                 let level = u32_value(&mut reference);
                 let rt = f64_value(&mut reference);
@@ -201,22 +209,43 @@ fn full_precision_arrays_match_independent_proteowizard_references() {
                     .map(|_| (f64_value(&mut reference), f64_value(&mut reference)))
                     .filter(|(_, intensity)| !profile || *intensity != 0.0)
                     .collect();
+                // A scan stored as profile only, with no centroid list of its
+                // own: msconvert's centroid reference holds its peak picking.
+                if !profile
+                    && arrays.metadata.scan_mode == Some(ScanMode::Profile)
+                    && arrays.mz.is_empty()
+                {
+                    picked_profile_scans += 1;
+                    continue;
+                }
+                // Zero-intensity profile points are compared on neither side:
+                // msconvert pads FTMS profile chunks with zeros this crate
+                // does not emit, while ITMS profiles carry their zeros on both.
+                let ours: Vec<(f64, f64)> = arrays
+                    .mz
+                    .iter()
+                    .copied()
+                    .zip(arrays.intensity.iter().copied())
+                    .filter(|(_, intensity)| !profile || *intensity != 0.0)
+                    .collect();
                 assert_eq!(
-                    arrays.mz.len(),
+                    ours.len(),
                     pairs.len(),
                     "{name} scan {idx} profile={profile}"
                 );
-                for (peak, (mz, intensity)) in pairs.into_iter().enumerate() {
+                for (peak, ((our_mz, our_intensity), (mz, intensity))) in
+                    ours.into_iter().zip(pairs).enumerate()
+                {
                     assert!(
-                        (arrays.mz[peak] - mz).abs() <= f64::from(f32::EPSILON) * mz.abs(),
-                        "{name} scan {idx} peak {peak} profile={profile} mz {} != {mz}",
-                        arrays.mz[peak]
+                        (our_mz - mz).abs() <= f64::from(f32::EPSILON) * mz.abs(),
+                        "{name} scan {idx} peak {peak} profile={profile} mz {our_mz} != {mz}"
                     );
-                    assert!((arrays.intensity[peak] - intensity).abs() <= f64::from(f32::EPSILON) * intensity.abs().max(1.0), "{name} scan {idx} peak {peak} profile={profile} intensity {} != {intensity}", arrays.intensity[peak]);
+                    assert!((our_intensity - intensity).abs() <= f64::from(f32::EPSILON) * intensity.abs().max(1.0), "{name} scan {idx} peak {peak} profile={profile} intensity {our_intensity} != {intensity}");
                 }
             }
         }
-    }
+    } // The IT-HCD-SPS scan and the 43 LTQ Velos profile scans; no FT scan.
+    assert_eq!(picked_profile_scans, 44);
 }
 
 #[test]
