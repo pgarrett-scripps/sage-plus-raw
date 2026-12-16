@@ -677,3 +677,105 @@ fn dropping_the_per_scan_records_decodes_the_same_spectra() {
         }
     }
 }
+
+// ProteoWizard's public LTQ Velos test acquisition (format 64), from
+// Reader_Thermo_Test.data.tar.bz2 at the pinned revision. Every seventh scan
+// is a three-range SIM scan whose packet stores one peak list per range. The
+// expected intensities are msconvert 3.0.26121's `SIM SIC 433`, `649` and
+// `677` chromatograms (090701-LTQVelos-unittest-01.mzML in the same archive):
+// one point per SIM scan, the summed intensity of that range.
+#[test]
+#[ignore = "requires downloaded public fixtures, run by CI"]
+fn multi_range_sim_scans_decode_one_peak_list_per_range() {
+    let path = fixture("090701-LTQVelos-unittest-01.raw");
+    let raw = RawFileReader::open_path(&path).unwrap();
+    assert_eq!(raw.num_scans, 99);
+    let ranges = [(428.0, 438.0), (646.5, 651.5), (669.5, 684.5)];
+    let expected: [[f64; 14]; 3] = [
+        [
+            1945253.375,
+            1263389.125,
+            1428600.375,
+            1346423.875,
+            1957912.75,
+            2085732.5,
+            1720737.125,
+            1335181.125,
+            2205693.0,
+            1508961.625,
+            967122.125,
+            2000602.875,
+            1200835.875,
+            1568452.125,
+        ],
+        [
+            130079.0469,
+            136874.7656,
+            164648.2969,
+            117920.7812,
+            128148.2734,
+            180312.3438,
+            133016.875,
+            111025.0859,
+            211023.9844,
+            170147.3594,
+            162665.5312,
+            176009.5781,
+            367138.7188,
+            172288.3438,
+        ],
+        [
+            360994.75,
+            498123.6562,
+            594933.8125,
+            211119.8281,
+            216706.0156,
+            305507.1562,
+            247050.75,
+            349492.75,
+            547492.8125,
+            238978.3281,
+            942028.5625,
+            345730.2188,
+            485598.5625,
+            348763.6875,
+        ],
+    ];
+    let mut source = File::open(&path).unwrap();
+    // Every scan decodes, on both the centroid and the profile path.
+    for include_profile in [false, true] {
+        for spectrum in sage_plus_raw::try_iter_spectra(&raw, &mut source, include_profile) {
+            spectrum.unwrap();
+        }
+    }
+    let first = raw.run_header.sample_info.first_scan_number;
+    // The scans msconvert leaves out of the spectrum list for its SIM
+    // chromatograms: every seventh until 77, then one scan earlier.
+    let sim = [7u32, 14, 21, 28, 35, 42, 49, 56, 63, 70, 77, 83, 90, 97];
+    for (point, &scan) in sim.iter().enumerate() {
+        let spectrum =
+            sage_plus_raw::try_extract_spectrum(&raw, &mut source, scan - first, false).unwrap();
+        assert!(!spectrum.mz.is_empty(), "scan {scan}");
+        // Peaks come back in file order: range by range, ascending.
+        assert!(spectrum.mz.windows(2).all(|w| w[0] <= w[1]), "scan {scan}");
+        for (range, &(lo, hi)) in ranges.iter().enumerate() {
+            let sum: f64 = spectrum
+                .mz
+                .iter()
+                .zip(&spectrum.intensity)
+                .filter(|(&mz, _)| mz >= lo && mz <= hi)
+                .map(|(_, &intensity)| f64::from(intensity))
+                .sum();
+            let want = expected[range][point];
+            assert!(
+                (sum - want).abs() <= want * 1e-6,
+                "scan {scan} range {lo}-{hi}: {sum} against msconvert {want}"
+            );
+        }
+        // No peak lies outside the three ranges.
+        assert!(spectrum
+            .mz
+            .iter()
+            .all(|&mz| ranges.iter().any(|&(lo, hi)| mz >= lo && mz <= hi)));
+    }
+}

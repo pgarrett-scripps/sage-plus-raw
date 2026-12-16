@@ -15,5 +15,13 @@
     "FT-HCD-MSX-centroid.mzML": "dfd96749ecab47db807a01f1a718603dbf0b512f5dbc28414d57487df5d3576a",
     "IsolationMzOffset-ReportedMassOffset.mzML": "d80195c22731e1c157756d1f55f233c61580b7566d34cc97825a69cc40cf3cb7",
     "IsolationMzOffset-ReportedMassOffset-centroid.mzML": "cb95d6779d6226452217fbf8fe755d3d8b899c1d996f02805334e3690ab6a606"
+  },
+  "archives": {
+    "Reader_Thermo_Test.data.tar.bz2": {
+      "sha256": "167e84a90d6e68009b1c35ce23f542678810241a9e76f7240da9b19de0394836",
+      "members": {
+        "Reader_Thermo_Test.data/090701-LTQVelos-unittest-01.raw": "d457de3466d06bc91d39396afc6589ac87e3be1f909eea2c537b639e8675d2d6"
+      }
+    }
   }
 }
