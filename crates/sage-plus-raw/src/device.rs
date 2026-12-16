@@ -20,6 +20,7 @@ use crate::Analyzer;
 
 /// Coarse instrument-family classification.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum DeviceFamily {
     /// LCQ Classic/Deca/Advantage/Fleet - 3D ion trap (legacy).
     LcqIonTrap,

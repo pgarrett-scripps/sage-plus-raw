@@ -19,6 +19,7 @@ pub struct GenericDataHeader {
 
 /// A typed value from a generic record.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum GenericValue {
     Gap,
     Int8(i8),

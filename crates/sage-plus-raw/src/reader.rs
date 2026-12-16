@@ -274,6 +274,7 @@ pub struct RawFileReader {
 /// it only separates the MS controller from every other controller
 /// (upstream OpenTFRaw b2418f2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ControllerType {
     /// A controller whose run header has MS scan data.
     Ms,

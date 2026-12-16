@@ -12,7 +12,9 @@ not from this folder: nothing changed here reaches sage-plus until a release is 
 `RawFileReader::open_path`, `try_iter_spectra`, `SpectrumRecord`, `PrecursorInfo`, `Error`. Changing
 any of those signatures, or removing a public item or output column, breaks sage-plus's build;
 additions are fine. `Error` is not `#[non_exhaustive]`, so a new variant is breaking (`ErrorKind`
-is). Ask before any removal or signature change. sage-plus reads activation **only** from the
+is). The enums of decoded file values (`Analyzer`, `Activation`, `ScanMode` and the rest in
+`types.rs`, plus `GenericValue`, `ControllerType`, `DeviceFamily`, `ScanDataFormat`) are
+`#[non_exhaustive]` from 0.3.0, so a new code there is additive. Ask before any removal or signature change. sage-plus reads activation **only** from the
 rendered filter string (`sage/src/spectrum.rs`, `AcquisitionGroup::from_thermo_filter`), so a change
 in `scan_filter.rs` changes sage-plus's behaviour: keep existing filter strings byte-identical
 unless that is the task.
